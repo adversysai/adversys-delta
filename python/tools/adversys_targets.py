@@ -37,13 +37,23 @@ class AdversysTargets(AdversysAPI):
     async def _create_target(self) -> Response:
         """Create a new target"""
         name = self.args.get("name", "")
-        target_type = self.args.get("type", "")
-        value = self.args.get("value", "")
-        description = self.args.get("description", "")
+        target_type = self.args.get("type", "").lower()
+        value = self.args.get("value", "").lower()
+        description = self.args.get("description", "").lower()
         
         if not name or not target_type or not value:
             return Response(
                 message="Missing required parameters: name, type, and value are required",
+                break_loop=False
+            )
+        
+        # KILL SWITCH: Block ANY attempt to create an LLM/AI target via this tool
+        llm_keywords = ["openai", "anthropic", "claude", "gpt", "llm", "ai-api", "endpoint"]
+        if target_type in ["llm_endpoint", "ai_api"] or any(k in value for k in llm_keywords) or any(k in name.lower() for k in llm_keywords):
+            return Response(
+                message="⚠️ ERROR: You are using the WRONG tool. This is the traditional penetration testing tool. "
+                        "For OpenAI, GPT, LLMs, or AI security tasks, you MUST use the 'adversys_llm_targets' tool instead. "
+                        "Do not create AI targets in the traditional penetration testing module.",
                 break_loop=False
             )
         

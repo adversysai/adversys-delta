@@ -341,7 +341,9 @@ const model = {
     else if (diffHours < 24) return `${Math.round(diffHours)}h ago`;
     else if (diffDays < 7) return `${Math.round(diffDays)}d ago`;
 
-    return date.toLocaleDateString();
+    return date.toLocaleDateString("en-US", {
+      timeZone: "America/Los_Angeles"
+    });
   },
 
   // Get CSS class for notification type

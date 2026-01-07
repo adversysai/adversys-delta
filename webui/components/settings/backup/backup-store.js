@@ -70,7 +70,9 @@ const model = {
 
   // File operations logging
   addFileOperation(message) {
-    const timestamp = new Date().toLocaleTimeString();
+    const timestamp = new Date().toLocaleTimeString("en-US", {
+      timeZone: "America/Los_Angeles"
+    });
     this.fileOperationsLog += `[${timestamp}] ${message}\n`;
 
     // Auto-scroll to bottom - use setTimeout since $nextTick is not available in stores
@@ -805,7 +807,9 @@ const model = {
   // Utility
   formatTimestamp(timestamp) {
     if (!timestamp) return 'Unknown';
-    return new Date(timestamp).toLocaleString();
+    return new Date(timestamp).toLocaleString("en-US", {
+      timeZone: "America/Los_Angeles"
+    });
   },
 
   formatFileSize(bytes) {
@@ -817,7 +821,9 @@ const model = {
 
   formatDate(dateString) {
     if (!dateString) return 'Unknown';
-    return new Date(dateString).toLocaleDateString();
+    return new Date(dateString).toLocaleDateString("en-US", {
+      timeZone: "America/Los_Angeles"
+    });
   }
 };
 

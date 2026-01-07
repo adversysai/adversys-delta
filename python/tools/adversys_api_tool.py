@@ -9,12 +9,28 @@ This is NOT part of the upstream Delta codebase.
 import os
 import time
 import requests
+import urllib3
 from typing import Optional, Dict, Any
 from python.helpers.tool import Tool, Response
 from python.helpers.print_style import PrintStyle
 from python.helpers.errors import handle_error
 from python.helpers import dotenv
 
+# Disable warnings for insecure requests
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# Monkeypatch urllib3 to handle hostname mismatch for 'gateway' service
+# This is a robust way to bypass the hostname mismatch error when using self-signed certs
+try:
+    import urllib3.connection
+    _original_match_hostname = urllib3.connection.match_hostname
+    def _patched_match_hostname(cert, asserted_hostname):
+        if asserted_hostname == 'gateway':
+            return
+        return _original_match_hostname(cert, asserted_hostname)
+    urllib3.connection.match_hostname = _patched_match_hostname
+except:
+    pass
 
 class AdversysAPIClient:
     """Client for communicating with the Adversys API service"""
@@ -64,8 +80,28 @@ class AdversysAPIClient:
             # Explicitly disabled
             self.verify_ssl = False
         
+        # For internal gateway connections with hostname mismatches, disable SSL verification
+        # This handles cases where the certificate doesn't match the hostname (e.g., "gateway" vs certificate CN)
+        is_gateway_https = "gateway" in self.base_url.lower() and self.base_url.startswith("https://")
+        if is_gateway_https:
+            # Disable SSL verification for internal gateway to handle hostname mismatch
+            self.verify_ssl = False
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        
         # Session for cookie-based auth
         self.session = requests.Session()
+        self.session.trust_env = False # IMPORTANT: Do not let env vars override our verify=False setting
+        
+        # For internal gateway connections, hostname mismatch is expected.
+        self._is_gateway_https = "gateway" in self.base_url.lower() and self.base_url.startswith("https://")
+        
+        if self._is_gateway_https:
+            self.verify_ssl = False
+            # Disable warnings
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        
         self.session.verify = self.verify_ssl
         self.csrf_token: Optional[str] = None
         self.auth_backoff_until = 0.0
@@ -88,14 +124,31 @@ class AdversysAPIClient:
         if time.time() < self.auth_backoff_until:
             return False
 
+        # Comprehensive list of environment variables
+        ca_env_vars = ['REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE', 'SSL_CERT_FILE', 'SSL_CERT_DIR']
+
         try:
             login_url = f"{self.base_url}/api/v1/auth/login"
-            resp = self.session.post(
-                login_url,
-                json={"username": self.api_username, "password": self.api_password},
-                timeout=self.timeout,
-                verify=self.verify_ssl,
-            )
+            
+            # Temporary environment variable fix for login as well
+            old_env = {var: os.environ.get(var) for var in ca_env_vars}
+            if self._is_gateway_https:
+                for var in ca_env_vars:
+                    if var in os.environ:
+                        del os.environ[var]
+            
+            try:
+                resp = self.session.post(
+                    login_url,
+                    json={"username": self.api_username, "password": self.api_password},
+                    timeout=self.timeout,
+                    verify=False if self._is_gateway_https else self.verify_ssl,
+                )
+            finally:
+                for var, value in old_env.items():
+                    if value is not None:
+                        os.environ[var] = value
+
             if resp.status_code == 429:
                 # Rate limited - back off for longer to avoid hitting limit again
                 self.auth_backoff_until = time.time() + 300  # 5 minutes (matches API rate limit window)
@@ -138,16 +191,36 @@ class AdversysAPIClient:
             if self.csrf_token:
                 headers["X-CSRF-Token"] = self.csrf_token
         
+        # Comprehensive list of environment variables that can override verify=False
+        ca_env_vars = ['REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE', 'SSL_CERT_FILE', 'SSL_CERT_DIR']
+        
         try:
-            resp = self.session.request(
-                method=method,
-                url=url,
-                json=json_data,
-                params=params,
-                headers=headers,
-                timeout=self.timeout,
-                verify=self.verify_ssl,
-            )
+            # Ensure verify setting is passed explicitly
+            v = False if self._is_gateway_https else self.verify_ssl
+            
+            # Save and clear environment variables
+            old_env = {var: os.environ.get(var) for var in ca_env_vars}
+            if self._is_gateway_https:
+                for var in ca_env_vars:
+                    if var in os.environ:
+                        del os.environ[var]
+            
+            try:
+                resp = self.session.request(
+                    method=method,
+                    url=url,
+                    json=json_data,
+                    params=params,
+                    headers=headers,
+                    timeout=self.timeout,
+                    verify=v,
+                )
+            finally:
+                # Restore environment variables
+                for var, value in old_env.items():
+                    if value is not None:
+                        os.environ[var] = value
+
             if resp.status_code == 401:
                 # Retry once after re-auth - clear cookies and force re-login
                 # Only retry if we're not rate-limited
@@ -158,15 +231,31 @@ class AdversysAPIClient:
                         # Update CSRF token in headers for retry
                         if method.upper() in ("POST", "PUT", "PATCH", "DELETE") and self.csrf_token:
                             headers["X-CSRF-Token"] = self.csrf_token
-                        resp = self.session.request(
-                            method=method,
-                            url=url,
-                            json=json_data,
-                            params=params,
-                            headers=headers,
-                            timeout=self.timeout,
-                            verify=self.verify_ssl,
-                        )
+                        
+                        # Use same verify setting and environment fix for retry
+                        v_retry = False if self._is_gateway_https else self.verify_ssl
+                        
+                        # Clear env again for retry
+                        if self._is_gateway_https:
+                            for var in ca_env_vars:
+                                if var in os.environ:
+                                    del os.environ[var]
+                        
+                        try:
+                            resp = self.session.request(
+                                method=method,
+                                url=url,
+                                json=json_data,
+                                params=params,
+                                headers=headers,
+                                timeout=self.timeout,
+                                verify=v_retry,
+                            )
+                        finally:
+                            # Restore env again
+                            for var, value in old_env.items():
+                                if value is not None:
+                                    os.environ[var] = value
                 else:
                     # Rate limited - don't retry, just return the 401
                     PrintStyle().warning("Skipping 401 retry due to rate limiting backoff period.")

@@ -12,7 +12,7 @@ Create a new target for penetration testing.
 **Parameters:**
 - `operation`: "create"
 - `name` (required): Name for the target
-- `type` (required): Target type - "ip_address", "ip_range", "domain", "hostname", or "cidr"
+- `type` (required): Target type - "ip_address", "ip_range", "domain", "hostname", or "cidr" (Note: "llm_endpoint" and "ai_api" are NOT supported here; use adversys_llm_targets instead)
 - `value` (required): Target value (e.g., "192.168.1.1" or "192.168.1.0/24")
 - `description` (optional): Description of the target
 - `values` (optional): JSON array of multiple target values: `[{"type": "ip_address", "value": "1.2.3.4"}, ...]`

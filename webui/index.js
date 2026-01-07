@@ -161,21 +161,31 @@ async function updateUserTime() {
     userTimeElement = document.getElementById("time-date");
   }
 
+  // Use America/Los_Angeles for Pacific Time
   const now = new Date();
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
-  const seconds = now.getSeconds();
-  const ampm = hours >= 12 ? "pm" : "am";
-  const formattedHours = hours % 12 || 12;
+  
+  // Format the time in Pacific Time
+  const timeString = now.toLocaleTimeString("en-US", {
+    timeZone: "America/Los_Angeles",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  }).toLowerCase();
 
-  // Format the time
-  const timeString = `${formattedHours}:${minutes
-    .toString()
-    .padStart(2, "0")}:${seconds.toString().padStart(2, "0")} ${ampm}`;
-
-  // Format the date
-  const options = { year: "numeric", month: "short", day: "numeric" };
-  const dateString = now.toLocaleDateString(undefined, options);
+  // Format the date in Pacific Time
+  const options = { 
+    timeZone: "America/Los_Angeles",
+    year: "numeric", 
+    month: "short", 
+    day: "numeric" 
+  };
+  const dateString = now.toLocaleDateString("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "short",
+    day: "numeric"
+  });
 
   // Update the HTML
   userTimeElement.innerHTML = `${timeString}<br><span id="user-date">${dateString}</span>`;
@@ -625,14 +635,26 @@ async function startPolling() {
 }
 
 // All initializations and event listeners are now consolidated here
-// MODIFIED: Listen for theme changes from parent window (if embedded in iframe)
-// This enables theme synchronization between main Adversys UI and Delta iframe
+// MODIFIED: Listen for messages from parent window (if embedded in iframe)
+// This enables synchronization between main Adversys UI and Delta iframe
 window.addEventListener("message", function (event) {
   // Only accept messages with the expected structure
-  if (event.data && event.data.type === "theme-change") {
+  if (!event.data) return;
+
+  if (event.data.type === "theme-change") {
     const darkMode = event.data.darkMode !== false; // Default to true if not specified
     if (preferencesStore) {
       preferencesStore.darkMode = darkMode;
+    }
+  } else if (event.data.type === "domain-change") {
+    const domain = event.data.domain;
+    console.log("Delta received domain change:", domain);
+    // Store in session storage for backend or other components to use
+    sessionStorage.setItem("adversys_current_domain", domain);
+    
+    // Optionally show a toast or notification
+    if (typeof justToast === "function") {
+      justToast(`Focus shifted to ${domain}`, "info", 3000, "domain-sync");
     }
   }
 });

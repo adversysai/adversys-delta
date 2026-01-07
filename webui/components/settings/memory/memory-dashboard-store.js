@@ -470,29 +470,33 @@ ${memory.content_full}
     }
 
     if (compact) {
-      // For table display: MM/DD HH:mm
+      // For table display: MM/DD HH:mm in Pacific Time
       return (
         date.toLocaleDateString("en-US", {
+          timeZone: "America/Los_Angeles",
           month: "2-digit",
           day: "2-digit",
         }) +
         " " +
         date.toLocaleTimeString("en-US", {
+          timeZone: "America/Los_Angeles",
           hour12: false,
           hour: "2-digit",
           minute: "2-digit",
         })
       );
     } else {
-      // For details: Full format
+      // For details: Full format in Pacific Time
       return (
         date.toLocaleDateString("en-US", {
+          timeZone: "America/Los_Angeles",
           year: "numeric",
           month: "long",
           day: "numeric",
         }) +
         " at " +
         date.toLocaleTimeString("en-US", {
+          timeZone: "America/Los_Angeles",
           hour12: true,
           hour: "numeric",
           minute: "2-digit",

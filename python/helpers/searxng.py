@@ -1,7 +1,9 @@
 import aiohttp
+import os
 from python.helpers import runtime
 
-URL = "http://localhost:55510/search"
+# Default to localhost for backwards compatibility, but allow override via env var
+URL = os.getenv("SEARXNG_URL", "http://localhost:55510/search")
 
 async def search(query:str):
     return await runtime.call_development_function(_search, query=query)

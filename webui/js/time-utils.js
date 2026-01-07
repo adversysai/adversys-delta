@@ -18,8 +18,8 @@ export function toLocalTime(utcIsoString, options = {}) {
   };
 
   return new Intl.DateTimeFormat(
-    undefined, // Use browser's locale
-    { ...defaultOptions, ...options }
+    'en-US', // Use US locale for consistent Pacific Time formatting
+    { ...defaultOptions, ...options, timeZone: 'America/Los_Angeles' }
   ).format(date);
 }
 
@@ -67,5 +67,5 @@ export function formatDateTime(utcIsoString, format = 'full') {
  * @returns {string} Timezone name (e.g., 'America/New_York')
  */
 export function getUserTimezone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return 'America/Los_Angeles';
 }

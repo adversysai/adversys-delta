@@ -91,13 +91,14 @@ const model = {
 
   formatDate(dateString) {
     const options = {
+      timeZone: "America/Los_Angeles",
       year: "numeric",
       month: "short",
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     };
-    return new Date(dateString).toLocaleDateString(undefined, options);
+    return new Date(dateString).toLocaleDateString("en-US", options);
   },
 
   // --- Sorting -------------------------------------------------------------
