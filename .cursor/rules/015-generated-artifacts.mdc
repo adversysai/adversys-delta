@@ -1,0 +1,16 @@
+---
+description: Generated artifacts (runtime caches & logs)
+globs:
+  - logs/**
+  - tmp/**
+  - usr/**
+  - memory/**
+  - knowledge/**
+  - agent_history.gif
+alwaysApply: true
+---
+
+# Generated Artifacts
+
+- Do not edit or commit runtime outputs (logs, tmp, usr, memory, knowledge caches, history gifs).
+- Regenerate by running the app; if a file must be preserved for docs, copy a snippet instead of modifying in place.

@@ -1,0 +1,21 @@
+---
+description: Adversys Delta overview and guardrails
+alwaysApply: true
+---
+
+# Adversys Delta
+
+## Structure
+
+- Python runtime code in `python/` and top-level helpers.
+- Web UI assets in `webui/`.
+- Agent behavior is defined by `prompts/` and `agents/`.
+
+## Safety
+
+- Do not add secrets or tokens to prompts, logs, or committed files.
+- Keep changes minimal and localized; prefer extending existing patterns.
+
+## References
+
+- Repo overview: @README.md

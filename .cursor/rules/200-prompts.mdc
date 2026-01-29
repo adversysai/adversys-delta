@@ -1,0 +1,11 @@
+---
+description: Prompt authoring guidelines
+globs: ["prompts/**/*.md", "agents/**/*.md"]
+alwaysApply: false
+---
+
+# Prompt Authoring
+
+- Keep prompts concise and focused on one purpose.
+- Avoid embedding secrets or environment-specific values.
+- When changing system prompts, update related prompt files consistently.

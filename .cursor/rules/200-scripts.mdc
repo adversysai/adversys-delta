@@ -1,0 +1,17 @@
+---
+description: Shell/PowerShell script conventions
+globs:
+  - scripts/**/*.sh
+  - scripts/**/*.ps1
+  - docker/**/*.sh
+  - docker/**/*.ps1
+  - docker/**/*.bash
+alwaysApply: false
+---
+
+# Script Conventions
+
+- Use `set -euo pipefail` (bash) and `-ErrorAction Stop` (PowerShell) for reliable failures; log intent before mutating files.
+- Keep branding/update scripts idempotent; allow safe re-run inside Docker layers.
+- Do not echo secrets or tokens; redact values in logs.
+- Keep path assumptions relative (use `$BASE_DIR`/`$(dirname "$0")`) to work in both CI and Docker build contexts.

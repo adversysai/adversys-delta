@@ -1,0 +1,20 @@
+---
+description: Delta web UI conventions
+globs:
+  - webui/**/*.js
+  - webui/**/*.jsx
+  - webui/**/*.ts
+  - webui/**/*.tsx
+  - webui/**/*.html
+  - webui/**/*.css
+alwaysApply: false
+---
+
+# Web UI Conventions
+
+- Keep components small and reusable.
+- Prefer clear names over inline comments.
+- Avoid logging secrets or prompt content in the UI.
+- Maintain ES module imports (see `webui/index.js`) and reuse existing stores under `webui/components/**/store.js` for shared state instead of new globals.
+- Keep DOM selectors stable; avoid hardcoding IDs already used by `messages.js`/`api.js` helpers.
+- For CSS, favor existing utility classes in `webui/css` before adding new rules; avoid inline styles.

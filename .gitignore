@@ -5,10 +5,6 @@
 *.py[cod]
 **/.conda/
 
-#Ignore IDE files
-.cursor/
-.windsurf/
-
 # ignore test files in root dir
 /*.test.py
 

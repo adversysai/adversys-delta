@@ -1,0 +1,16 @@
+---
+description: Dockerfile conventions (Delta)
+globs:
+  - Dockerfile
+  - docker/**/*.Dockerfile
+  - docker/**/Dockerfile
+alwaysApply: false
+---
+
+# Dockerfile Conventions
+
+- Preserve the multi-stage pattern (`base`, `agent-zero`) and the branding hook (`scripts/apply-branding.sh`); keep stage names stable for CI scripts.
+- Keep install scripts under `/ins/` in sync with `docker/base` and `docker/run` contents; avoid inlining large package lists in the top-level Dockerfile.
+- When bumping tool installs, mind image size (see `CONTAINER_SIZE_ANALYSIS*.md`); remove apt caches and temporary artifacts in the same layer.
+- Maintain required env/args (`BRANCH`, `ENVIRONMENT`, `INSTALL_*`, `PLAYWRIGHT_BROWSERS_PATH`) so runtime scripts and Playwright installs keep working.
+- If changing capabilities (e.g., `setcap` on nmap) document rationale and ensure build does not fail when tools are absent.

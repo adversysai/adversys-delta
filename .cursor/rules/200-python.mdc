@@ -1,0 +1,20 @@
+---
+description: Delta Python conventions
+globs:
+  - python/**/*.py
+  - agents/**/*.py
+  - lib/**/*.py
+  - docker/**/*.py
+  - scripts/**/*.py
+  - *.py
+alwaysApply: false
+---
+
+# Python Conventions
+
+- Use type hints for public functions where practical.
+- Keep modules focused; avoid large, multi-purpose files.
+- Validate inputs early and return structured errors.
+- Avoid logging sensitive data.
+- Add new dependencies to `requirements.txt` (core) or `requirements2.txt` (optional extras) and keep versions pinned to avoid base image bloat.
+- Keep API handlers and tool entrypoints small; move heavy logic to helpers under `lib/` or `python/api/`.
