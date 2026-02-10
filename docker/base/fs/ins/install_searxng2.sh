@@ -22,8 +22,8 @@ source "/usr/local/searxng/searx-pyenv/bin/activate"
 
 echo "====================SEARXNG2 INST===================="
 
-# update pip's boilerplate
-pip install --no-cache-dir -U pip setuptools wheel pyyaml lxml typing_extensions
+# update pip's boilerplate (setuptools<82: pkg_resources removed in 82; some deps may need it at build/runtime)
+pip install --no-cache-dir -U pip "setuptools>=60,<82" wheel pyyaml lxml typing_extensions
 
 # jump to SearXNG's working tree
 cd "/usr/local/searxng/searxng-src"
