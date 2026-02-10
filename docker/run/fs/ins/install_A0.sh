@@ -48,7 +48,9 @@ fi
 # pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 # Install remaining A0 python packages
-uv pip install -r /git/agent-zero/requirements.txt
+# openai-whisper needs pkg_resources at build time; setuptools>=82 removed it. Pin setuptools<82 then use --no-build-isolation so the build sees it.
+uv pip install "setuptools>=60,<82"
+uv pip install -r /git/agent-zero/requirements.txt --no-build-isolation
 # override for packages that have unnecessarily strict dependencies
 uv pip install -r /git/agent-zero/requirements2.txt
 

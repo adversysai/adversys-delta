@@ -66,7 +66,8 @@ pip install --no-cache-dir \
 
 echo "====================PYTHON UV ===================="
 
-curl -Ls https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
+# Pin uv version for reproducible builds (unpinned install broke openai-whisper build when uv changed build isolation)
+curl -Ls "https://astral.sh/uv/0.9.4/install.sh" | UV_INSTALL_DIR=/usr/local/bin sh
 
 # clean up pip cache
 pip cache purge
