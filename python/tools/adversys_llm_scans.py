@@ -46,7 +46,7 @@ class AdversysLLMScans(AdversysAPI):
     
     async def _get_modules(self) -> Response:
         """Get available scan modules and probes"""
-        resp = self.api_client.get("/llm-api/modules")
+        resp = self.api_client.get("/api/v1/agent-security/llm-modules")
         
         try:
             resp.raise_for_status()
@@ -73,7 +73,7 @@ class AdversysLLMScans(AdversysAPI):
 
     async def _get_buffs(self) -> Response:
         """Get available adversarial transformations (buffs)"""
-        resp = self.api_client.get("/llm-api/buffs")
+        resp = self.api_client.get("/api/v1/agent-security/llm-buffs")
         
         try:
             resp.raise_for_status()
@@ -94,6 +94,20 @@ class AdversysLLMScans(AdversysAPI):
     
     async def _start_scan(self) -> Response:
         """Start a new LLM security scan"""
+        # Check resolved security domain - prevent Agent Security or PT requests
+        resolved_domain = self.agent.context.data.get("security_domain")
+        if resolved_domain == "agent_security":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_llm_scans) is for LLM Security only. "
+                        "For Agent Security tasks, use Agent Security tools (agent security scans, etc.).",
+                break_loop=False
+            )
+        if resolved_domain == "penetration_testing":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_llm_scans) is for LLM Security only. "
+                        "For traditional Penetration Testing tasks, use 'adversys_pentests' tool instead.",
+                break_loop=False
+            )
         target_id = self.args.get("target_id", "")
         initiated_by = self.args.get("initiated_by", "agent-delta")
         profile = self.args.get("profile", "")  # policy_compliance, red_team_assault, custom
@@ -174,7 +188,7 @@ class AdversysLLMScans(AdversysAPI):
             else:
                 scan_data["custom_test_cases"] = custom_test_cases
         
-        resp = self.api_client.post("/llm-api/run-scan", json_data=scan_data)
+        resp = self.api_client.post("/api/v1/agent-security/llm-scans", json_data=scan_data)
         
         try:
             resp.raise_for_status()
@@ -207,7 +221,7 @@ class AdversysLLMScans(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.get(f"/llm-api/scans/{scan_id}")
+        resp = self.api_client.get(f"/api/v1/agent-security/llm-scans/{scan_id}")
         
         try:
             resp.raise_for_status()
@@ -273,7 +287,7 @@ class AdversysLLMScans(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.post(f"/llm-api/scans/{scan_id}/pause", json_data={})
+        resp = self.api_client.post(f"/api/v1/agent-security/llm-scans/{scan_id}/pause", json_data={})
         return self._handle_api_response(resp, f"Scan {scan_id} paused successfully")
     
     async def _resume_scan(self) -> Response:
@@ -286,7 +300,7 @@ class AdversysLLMScans(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.post(f"/llm-api/scans/{scan_id}/resume", json_data={})
+        resp = self.api_client.post(f"/api/v1/agent-security/llm-scans/{scan_id}/resume", json_data={})
         return self._handle_api_response(resp, f"Scan {scan_id} resumed successfully")
     
     async def _stop_scan(self) -> Response:
@@ -299,12 +313,12 @@ class AdversysLLMScans(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.post(f"/llm-api/scans/{scan_id}/stop", json_data={})
+        resp = self.api_client.post(f"/api/v1/agent-security/llm-scans/{scan_id}/cancel", json_data={})
         return self._handle_api_response(resp, f"Scan {scan_id} stopped (cancelled) successfully")
     
     async def _list_scans(self) -> Response:
         """List all scans"""
-        resp = self.api_client.get("/llm-api/scans")
+        resp = self.api_client.get("/api/v1/agent-security/llm-scans")
         
         try:
             resp.raise_for_status()
@@ -347,7 +361,7 @@ class AdversysLLMScans(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.get(f"/llm-api/scans/{scan_id}")
+        resp = self.api_client.get(f"/api/v1/agent-security/llm-scans/{scan_id}")
         
         try:
             resp.raise_for_status()

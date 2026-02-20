@@ -30,7 +30,12 @@ class AdversysLLMDashboard(AdversysAPI):
     
     async def _get_summary(self) -> Response:
         """Get high-level security overview and statistics"""
-        resp = self.api_client.get("/llm-api/dashboard")
+        # Dashboard endpoint not yet available in API proxy
+        # Return a message indicating this needs to be implemented
+        return Response(
+            message="Dashboard endpoint is not yet available through the API proxy. Please use the UI to view the dashboard.",
+            break_loop=False
+        )
         
         try:
             resp.raise_for_status()

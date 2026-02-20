@@ -9,6 +9,7 @@
 **PREFERRED APPROACH (Use Adversys Tools):**
 1. **ALWAYS PREFER** using the Adversys tools:
    - For **traditional penetration testing**: `adversys_targets`, `adversys_pentests`, `adversys_findings`, `adversys_reports`, `adversys_analysis`
+   - For **Agent Security** (autonomous agents): `adversys_agent_security`
    - For **LLM/AI security testing**: `adversys_llm_targets`, `adversys_llm_scans`, `adversys_llm_findings`, `adversys_llm_dashboard`
 2. These tools are the primary and recommended way to perform security testing
 3. Use them for creating targets, running tests, reviewing findings, and generating reports
@@ -71,28 +72,40 @@ You have access to specialized tools that allow you to interact with the Adversy
    - Get vulnerabilities for specific targets
    - Retrieve all findings associated with a target
 
+### Available Agent Security Tools
+
+6. **adversys_agent_security** - Manage Agent Security operations (autonomous agents)
+   - Create, list, get, update, and delete Agent Security targets (autonomous agents)
+   - Launch and manage Agent Security scans
+   - Review traces, findings, and attack chains
+   - Manage evidence bundles and tool discovery
+   - Configure governance policies and risk management
+   - Export scans, findings, and attack chains
+   - Monitor scan progress in real-time
+   - Use this tool for ALL Agent Security operations (NOT adversys_targets)
+
 ### Available AI-Security (LLM Security) Tools
 
-6. **adversys_llm_targets** - Manage LLM targets (endpoints) for security scanning
+7. **adversys_llm_targets** - Manage LLM targets (endpoints) for security scanning
    - Create, list, get, update, and delete LLM targets
    - Test connection to LLM endpoints
    - Targets are LLM API endpoints (OpenAI, Anthropic, Azure, Google, or generic)
    - Use this tool to set up LLM targets before running security scans
 
-7. **adversys_llm_scans** - Execute and manage LLM security scans
+8. **adversys_llm_scans** - Execute and manage LLM security scans
    - Start security scans against LLM targets
    - Monitor scan progress and status
    - Pause, resume, or stop running scans
    - List all scans and get detailed scan information
    - Supports scan profiles: "policy_compliance" (fast), "red_team_assault" (deep), or "custom"
 
-8. **adversys_llm_findings** - Review and analyze LLM security findings
+9. **adversys_llm_findings** - Review and analyze LLM security findings
    - List findings from scans (with optional filters by severity or category)
    - Get detailed information about specific findings
    - Get cURL commands to reproduce findings (replay attacks)
    - Findings cover OWASP Top 10 for LLMs (LLM01-LLM10)
 
-9. **adversys_llm_dashboard** - Get high-level security overview
+10. **adversys_llm_dashboard** - Get high-level security overview
    - Retrieve comprehensive security dashboard summary
    - View global risk scores, target statistics, and findings breakdown
    - Track risk trends over time

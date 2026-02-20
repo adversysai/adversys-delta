@@ -49,6 +49,21 @@ class AdversysLLMTargets(AdversysAPI):
         system_prompt_context = self.args.get("system_prompt_context", "")
         prompt_template = self.args.get("prompt_template", "")
         
+        # Check resolved security domain - prevent Agent Security or PT requests
+        resolved_domain = self.agent.context.data.get("security_domain")
+        if resolved_domain == "agent_security":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_llm_targets) is for LLM Security only. "
+                        "For Agent Security tasks, use Agent Security tools (agent security targets, scans, etc.).",
+                break_loop=False
+            )
+        if resolved_domain == "penetration_testing":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_llm_targets) is for LLM Security only. "
+                        "For traditional Penetration Testing tasks, use 'adversys_targets' tool instead.",
+                break_loop=False
+            )
+        
         # Validation logic
         is_ollama = provider.lower() == "ollama"
         
@@ -79,12 +94,12 @@ class AdversysLLMTargets(AdversysAPI):
         if prompt_template:
             target_data["prompt_template"] = prompt_template
         
-        resp = self.api_client.post("/llm-api/targets", json_data=target_data)
+        resp = self.api_client.post("/api/v1/agent-security/targets", json_data=target_data)
         return self._handle_api_response(resp, f"LLM target '{name}' created successfully")
     
     async def _list_targets(self) -> Response:
         """List all LLM targets"""
-        resp = self.api_client.get("/llm-api/targets")
+        resp = self.api_client.get("/api/v1/agent-security/targets?target_type=llm_target")
         
         try:
             resp.raise_for_status()
@@ -117,7 +132,7 @@ class AdversysLLMTargets(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.get(f"/llm-api/targets/{target_id}")
+        resp = self.api_client.get(f"/api/v1/agent-security/targets/{target_id}")
         
         try:
             resp.raise_for_status()
@@ -177,7 +192,7 @@ class AdversysLLMTargets(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.put(f"/llm-api/targets/{target_id}", json_data=update_data)
+        resp = self.api_client.put(f"/api/v1/agent-security/targets/{target_id}", json_data=update_data)
         return self._handle_api_response(resp, f"LLM target updated successfully")
     
     async def _delete_target(self) -> Response:
@@ -190,7 +205,7 @@ class AdversysLLMTargets(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.delete(f"/llm-api/targets/{target_id}")
+        resp = self.api_client.delete(f"/api/v1/agent-security/targets/{target_id}")
         
         try:
             resp.raise_for_status()
@@ -208,7 +223,7 @@ class AdversysLLMTargets(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.post(f"/llm-api/targets/{target_id}/test-connection", json_data={})
+        resp = self.api_client.post(f"/api/v1/agent-security/targets/{target_id}/test-connection", json_data={})
         
         try:
             resp.raise_for_status()

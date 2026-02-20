@@ -44,9 +44,9 @@ class AdversysLLMFindings(AdversysAPI):
             
         # Get findings
         if scan_id:
-            resp = self.api_client.get(f"/llm-api/scans/{scan_id}/findings")
+            resp = self.api_client.get(f"/api/v1/agent-security/llm-scans/{scan_id}/results")
         else:
-            resp = self.api_client.get("/llm-api/findings", params={"target_id": target_id})
+            resp = self.api_client.get("/api/v1/agent-security/llm-findings", params={"target_id": target_id})
             
         try:
             resp.raise_for_status()
@@ -101,7 +101,7 @@ class AdversysLLMFindings(AdversysAPI):
         
         # If scan_id provided, get findings for that scan
         if scan_id:
-            resp = self.api_client.get(f"/llm-api/scans/{scan_id}/findings")
+            resp = self.api_client.get(f"/api/v1/agent-security/llm-scans/{scan_id}/results")
         else:
             # Get all findings (with optional filters)
             params = {}
@@ -109,7 +109,7 @@ class AdversysLLMFindings(AdversysAPI):
                 params["severity"] = severity
             if category:
                 params["category"] = category
-            resp = self.api_client.get("/llm-api/findings", params=params)
+            resp = self.api_client.get("/api/v1/agent-security/llm-findings", params=params)
         
         try:
             resp.raise_for_status()
@@ -180,15 +180,17 @@ class AdversysLLMFindings(AdversysAPI):
         # This is not ideal but works until we have a direct endpoint
         
         # Get all scans and search their findings
-        scans_resp = self.api_client.get("/llm-api/scans")
+        scans_resp = self.api_client.get("/api/v1/agent-security/llm-scans")
         
         try:
             scans_resp.raise_for_status()
-            scans = scans_resp.json()
+            scans_data = scans_resp.json()
+            scans = scans_data.get("scans", []) if isinstance(scans_data, dict) else scans_data
             
             finding = None
             for scan in scans:
-                findings_resp = self.api_client.get(f"/llm-api/scans/{scan.get('scan_id')}/findings")
+                scan_id = scan.get('scan_id') or scan.get('id')
+                findings_resp = self.api_client.get(f"/api/v1/agent-security/llm-scans/{scan_id}/results")
                 if findings_resp.status_code == 200:
                     findings = findings_resp.json()
                     for f in findings:
@@ -257,7 +259,12 @@ class AdversysLLMFindings(AdversysAPI):
                 break_loop=False
             )
         
-        resp = self.api_client.get(f"/llm-api/findings/{finding_id}/curl")
+        # Note: This endpoint may not exist in the proxy - using scan results endpoint instead
+        # For now, return a message indicating the endpoint needs to be implemented
+        return Response(
+            message=f"cURL command generation for finding {finding_id} is not yet available through the API proxy. Please use the UI to view finding details.",
+            break_loop=False
+        )
         
         try:
             resp.raise_for_status()

@@ -14,6 +14,7 @@ import models
 from python.helpers import extract_tools, files, errors, history, tokens, context as context_helper
 from python.helpers import dirty_json
 from python.helpers.print_style import PrintStyle
+from python.helpers.security_domain_resolver import SecurityDomainResolver, SecurityDomain
 
 from langchain_core.prompts import (
     ChatPromptTemplate,
@@ -350,6 +351,10 @@ class Agent:
         self.last_user_message: history.Message | None = None
         self.intervention: UserMessage | None = None
         self.data: dict[str, Any] = {}  # free data object all the tools can use
+        
+        # Security domain resolver
+        self.security_domain_resolver = SecurityDomainResolver()
+        self.resolved_security_domain: SecurityDomain | None = None  # Locked domain for current task
 
         asyncio.run(self.call_extensions("agent_init"))
 
@@ -360,6 +365,68 @@ class Agent:
                 self.loop_data = LoopData(user_message=self.last_user_message)
                 # call monologue_start extensions
                 await self.call_extensions("monologue_start", loop_data=self.loop_data)
+                
+                # Resolve security domain for new user messages
+                # ALWAYS resolve on every monologue iteration if we have a user message
+                if self.last_user_message and self.last_user_message.content:
+                    user_text = self.last_user_message.content
+                    # Only resolve if domain not already locked for this task
+                    if self.resolved_security_domain is None:
+                        try:
+                            domain, confidence, details = self.security_domain_resolver.resolve(
+                                user_text,
+                                context={"previous_domain": self.resolved_security_domain.value if self.resolved_security_domain else None}
+                            )
+                            
+                            # Store resolved domain
+                            self.resolved_security_domain = domain
+                            self.loop_data.params_persistent["security_domain"] = domain.value
+                            self.loop_data.params_persistent["security_domain_confidence"] = confidence
+                            self.loop_data.params_persistent["security_domain_details"] = details
+                            self.context.data["security_domain"] = domain.value
+                            self.context.data["security_domain_confidence"] = confidence
+                            
+                            # Emit trace event with high visibility
+                            domain_msg = f"Security domain resolved: {domain.value} (confidence: {confidence:.2f})"
+                            self.context.log.log(type="info", content=domain_msg)
+                            PrintStyle(font_color="cyan", bold=True, padding=True).print(f"🔍 {domain_msg}")
+                            
+                            # Handle ambiguous requests
+                            if domain == SecurityDomain.UNKNOWN or details.get("requires_clarification", False):
+                                clarification = self.security_domain_resolver.get_clarification_question(
+                                    details.get("scores", {})
+                                )
+                                # Add clarification to history as a warning message
+                                self.hist_add_warning(clarification)
+                                PrintStyle(font_color="yellow", padding=True).print(clarification)
+                                self.context.log.log(type="warning", content=clarification)
+                                # Add clarification to system prompt so LLM can handle it
+                                self.loop_data.system.append(
+                                    f"⚠️ SECURITY DOMAIN CLARIFICATION REQUIRED: {clarification}\n"
+                                    "Please ask the user to clarify which security domain they mean before proceeding."
+                                )
+                                # Don't lock domain yet - wait for user clarification
+                                self.resolved_security_domain = None
+                                self.context.data["security_domain"] = None
+                            else:
+                                # Domain resolved successfully - log it prominently
+                                PrintStyle(font_color="green", bold=True, padding=True).print(
+                                    f"🔒 Security Domain LOCKED: {domain.value} (confidence: {confidence:.2f})\n"
+                                    f"   → Use appropriate tool for this domain!"
+                                )
+                        except Exception as e:
+                            # If resolution fails, log but don't block
+                            PrintStyle(font_color="yellow", padding=True).print(
+                                f"⚠️ Security domain resolution failed: {e}. Proceeding without domain lock."
+                            )
+                            self.context.log.log(type="warning", content=f"Domain resolution error: {e}")
+                    else:
+                        # Domain already resolved - remind in logs
+                        existing_domain = self.context.data.get("security_domain")
+                        if existing_domain:
+                            PrintStyle(font_color="blue", padding=False).print(
+                                f"🔒 Using locked domain: {existing_domain}"
+                            )
 
                 printer = PrintStyle(italic=True, font_color="#b3ffd9", padding=False)
 
@@ -567,6 +634,20 @@ class Agent:
         await self.call_extensions(
             "system_prompt", system_prompt=system_prompt, loop_data=loop_data
         )
+        
+        # Add security domain information to system prompt
+        resolved_domain = self.context.data.get("security_domain")
+        if resolved_domain:
+            confidence = self.context.data.get("security_domain_confidence", 0.0)
+            system_prompt.append(
+                f"\n🔒 SECURITY DOMAIN CONTEXT:\n"
+                f"Resolved Domain: {resolved_domain} (confidence: {confidence:.2f})\n"
+                f"- For Agent Security tasks, use 'adversys_agent_security' tool\n"
+                f"- For LLM Security tasks, use 'adversys_llm_targets' and 'adversys_llm_scans' tools\n"
+                f"- For traditional Penetration Testing, use 'adversys_targets' and 'adversys_pentests' tools\n"
+                f"DO NOT use the wrong tool for the resolved domain.\n"
+            )
+        
         return system_prompt
 
     def parse_prompt(self, _prompt_file: str, **kwargs):
@@ -635,6 +716,12 @@ class Agent:
         # add to history
         msg = self.hist_add_message(False, content=content)  # type: ignore
         self.last_user_message = msg
+        
+        # Reset security domain for new user message (new conversation topic)
+        # Domain will be resolved fresh in monologue()
+        if not intervention:
+            self.resolved_security_domain = None
+        
         return msg
 
     def hist_add_ai_response(self, message: str):

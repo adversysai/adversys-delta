@@ -47,6 +47,25 @@ class AdversysTargets(AdversysAPI):
                 break_loop=False
             )
         
+        # Check resolved security domain - prevent Agent Security or LLM Security requests
+        resolved_domain = self.agent.context.data.get("security_domain")
+        
+        # STRICT CHECK: If domain is explicitly agent_security or llm_security, block immediately
+        if resolved_domain == "agent_security":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_targets) is for traditional Penetration Testing only. "
+                        "For Agent Security tasks, you MUST use the 'adversys_agent_security' tool instead. "
+                        f"Current resolved domain: {resolved_domain}",
+                break_loop=False
+            )
+        if resolved_domain == "llm_security":
+            return Response(
+                message="⚠️ ERROR: Security domain mismatch. This tool (adversys_targets) is for traditional Penetration Testing only. "
+                        "For LLM Security tasks, you MUST use the 'adversys_llm_targets' tool instead. "
+                        f"Current resolved domain: {resolved_domain}",
+                break_loop=False
+            )
+        
         # KILL SWITCH: Block ANY attempt to create an LLM/AI target via this tool
         llm_keywords = ["openai", "anthropic", "claude", "gpt", "llm", "ai-api", "endpoint"]
         if target_type in ["llm_endpoint", "ai_api"] or any(k in value for k in llm_keywords) or any(k in name.lower() for k in llm_keywords):

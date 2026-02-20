@@ -346,11 +346,12 @@ class LiteLLMChatWrapper(SimpleChatModel):
                     model_value = model  # Already has prefix
                 else:
                     model_value = f"gemini/{model}"  # Add gemini/ prefix
-            elif "/" in model and not model.lower().startswith(f"{provider_lower}/"):
-                # Model already has a prefix, use as-is
+            elif model.lower().startswith(f"{provider_lower}/"):
+                # Model already has the correct provider prefix, use as-is
                 model_value = model
             else:
-                # Standard format: provider/model
+                # Always prepend provider prefix for LiteLLM to detect the provider
+                # This is required even if the model name contains "/" (e.g., openrouter/xiaomi/mimo-v2-flash:free)
                 model_value = f"{provider}/{model}"
         
         super().__init__(model_name=model_value, provider=provider, kwargs=kwargs)  # type: ignore
